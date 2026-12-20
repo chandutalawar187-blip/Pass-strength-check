@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1A3C2B">
+  <title>Offline | ML Password Checker</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="auth-card offline-card" aria-live="polite">
+      <h1>You're offline</h1>
+      <p class="auth-description">Reconnect to continue to your password security workspace.</p>
+      <button id="offline-retry" class="btn btn-primary offline-retry" type="button">
+        Try again
+      </button>
+      <p id="offline-status" class="offline-status">Waiting for a connection...</p>
+    </section>
+  </main>
+  <script src="/static/js/pwa.js" defer></script>
+</body>
+</html>

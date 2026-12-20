@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "ML Password Strength Checker",
+  "short_name": "Password Checker",
+  "description": "Analyze password strength and get practical suggestions.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F7F7F5",
+  "theme_color": "#1A3C2B",
+  "icons": [
+    {
+      "src": "/static/img/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
