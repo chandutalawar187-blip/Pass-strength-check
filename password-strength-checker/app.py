@@ -63,7 +63,7 @@ secret_key = (
     os.environ.get("FLASK_SECRET_KEY")
     or os.environ.get("PASSWORD_CHECKER_SECRET_KEY")
 )
-deployed_environment = bool(os.environ.get("RENDER") or os.environ.get("VERCEL"))
+deployed_environment = bool(os.environ.get("VERCEL"))
 if deployed_environment and not secret_key:
     raise RuntimeError("FLASK_SECRET_KEY must be configured on the deployed service.")
 app.secret_key = secret_key or os.urandom(32)
@@ -76,19 +76,22 @@ LOGIN_PASSWORD = LOGIN_PASSWORD or "Admin@123"
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("FLASK_HTTPS", "").lower() == "true",
+    SESSION_COOKIE_SECURE=(
+        os.environ.get("FLASK_HTTPS", "").lower() == "true"
+        or bool(os.environ.get("VERCEL"))
+    ),
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
     GOOGLE_CLIENT_ID=(os.environ.get("GOOGLE_CLIENT_ID") or "").strip() or None,
     GOOGLE_CLIENT_SECRET=(os.environ.get("GOOGLE_CLIENT_SECRET") or "").strip() or None,
     GOOGLE_REDIRECT_URI=(os.environ.get("GOOGLE_REDIRECT_URI") or "").strip() or None,
-    RENDER_EXTERNAL_URL=os.environ.get("RENDER_EXTERNAL_URL"),
     CONTACT_EMAIL=os.environ.get("CONTACT_EMAIL", "").strip(),
 )
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024  # request bodies above 4 KB are rejected
 
+vercel_url = os.environ.get("VERCEL_URL", "").strip()
 QR_LOGIN_URL = (
     os.environ.get("QR_LOGIN_URL")
-    or "https://password-strength-checker-git-main-mohan-d603.vercel.app/login"
+    or (f"https://{vercel_url}/login" if vercel_url else "http://127.0.0.1:5000/login")
 ).strip()
 
 oauth = OAuth(app)
@@ -173,8 +176,6 @@ def google_callback_uri():
     if app.config["GOOGLE_REDIRECT_URI"]:
         return app.config["GOOGLE_REDIRECT_URI"]
     callback_path = url_for("google_callback")
-    if app.config["RENDER_EXTERNAL_URL"]:
-        return app.config["RENDER_EXTERNAL_URL"].rstrip("/") + callback_path
     scheme = "https" if app.config["SESSION_COOKIE_SECURE"] else "http"
     return url_for("google_callback", _external=True, _scheme=scheme)
 

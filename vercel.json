@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "builds": [
+    {
+      "src": "password-strength-checker/app.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "password-strength-checker/app.py"
+    }
+  ],
+  "functions": {
+    "password-strength-checker/app.py": {
+      "maxDuration": 60,
+      "includeFiles": "password-strength-checker/{templates/**,models/**,data/**,public/static/**,ml/**}"
+    }
+  }
+}

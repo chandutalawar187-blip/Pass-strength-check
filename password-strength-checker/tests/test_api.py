@@ -22,7 +22,6 @@ class TestDeploymentConfiguration(unittest.TestCase):
             "FLASK_SECRET_KEY",
             "PASSWORD_CHECKER_SECRET_KEY",
             "PASSWORD_CHECKER_LOGIN_PASSWORD",
-            "RENDER",
         ):
             env.pop(key, None)
         env.update({"VERCEL": "1", "PYTHON_DOTENV_DISABLED": "1"})
@@ -63,7 +62,6 @@ class TestDeploymentConfiguration(unittest.TestCase):
             "GOOGLE_CLIENT_ID",
             "GOOGLE_CLIENT_SECRET",
             "GOOGLE_REDIRECT_URI",
-            "RENDER",
         ):
             env.pop(key, None)
         env.update({
@@ -208,32 +206,12 @@ class TestAuthentication(unittest.TestCase):
         self.assertIn("GOOGLE_CLIENT_ID", log_output)
         self.assertIn("GOOGLE_CLIENT_SECRET", log_output)
 
-    def test_google_login_uses_render_backend_callback(self):
-        with patch.dict(app.config, {
-            "GOOGLE_CLIENT_ID": "test-client-id",
-            "GOOGLE_CLIENT_SECRET": "test-client-secret",
-            "GOOGLE_REDIRECT_URI": None,
-            "RENDER_EXTERNAL_URL": "https://password-strength-checker.onrender.com",
-        }):
-            with patch.object(
-                google,
-                "authorize_redirect",
-                return_value=app.response_class("", status=302),
-            ) as authorize_redirect:
-                response = self.client.get("/login/google")
-
-        self.assertEqual(response.status_code, 302)
-        authorize_redirect.assert_called_once_with(
-            "https://password-strength-checker.onrender.com/login/google/callback"
-        )
-
     def test_google_login_uses_configured_vercel_callback(self):
         callback_uri = "https://password-checker.example/login/google/callback"
         with patch.dict(app.config, {
             "GOOGLE_CLIENT_ID": "test-client-id",
             "GOOGLE_CLIENT_SECRET": "test-client-secret",
             "GOOGLE_REDIRECT_URI": callback_uri,
-            "RENDER_EXTERNAL_URL": None,
         }):
             with patch.dict(os.environ, {"VERCEL": "1"}):
                 with patch.object(
@@ -294,7 +272,6 @@ class TestAuthentication(unittest.TestCase):
             "GOOGLE_CLIENT_ID": "test-client-id",
             "GOOGLE_CLIENT_SECRET": "test-client-secret",
             "GOOGLE_REDIRECT_URI": None,
-            "RENDER_EXTERNAL_URL": None,
             "SESSION_COOKIE_SECURE": False,
         }):
             with patch.object(

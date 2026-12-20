@@ -116,10 +116,6 @@ localhost callback. Vercel Preview deployments have different hostnames; to
 use Google sign-in in Preview, set that Preview URL as `GOOGLE_REDIRECT_URI`
 and register its exact callback URL too.
 
-For the existing Render deployment, Google login uses the Flask backend
-callback, not a separate Vercel frontend URL. Render's `RENDER_EXTERNAL_URL`
-can construct the callback when `GOOGLE_REDIRECT_URI` is unset. If Render
-shows a different service URL, use that host in Google Cloud Console instead.
 Add your Google account as a test user if the OAuth consent screen is still in
 testing mode.
 
@@ -149,20 +145,6 @@ python app.py
 Set `FLASK_HTTPS=true` when serving over HTTPS to enable the secure session
 cookie flag. This single shared demo password is not a production
 authentication system.
-
-### Deploy to Render
-
-The GitHub repository keeps this Flask app in the `password-strength-checker/`
-subdirectory. The repository-root `render.yaml` configures that as Render's
-Root Directory, pins Python to 3.11.11, installs `requirements.txt`, and starts
-the app with Gunicorn. Configure `FLASK_SECRET_KEY`, `GOOGLE_CLIENT_ID`, and
-`GOOGLE_CLIENT_SECRET` in Render's environment settings when prompted by the
-Blueprint. Also set `PASSWORD_CHECKER_LOGIN_PASSWORD` to a non-demo password.
-`FLASK_HTTPS=true` enables secure session cookies. Once deployed, confirm the
-service's public URL in Render and make sure its callback URI is listed in
-Google Cloud Console's Authorized redirect URIs. The currently configured
-Render hostname returned HTTP 502 during this implementation, so verify the
-service is healthy before testing OAuth.
 
 ### Deploy to Vercel
 
