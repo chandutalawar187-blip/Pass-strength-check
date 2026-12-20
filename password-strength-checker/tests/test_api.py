@@ -11,7 +11,7 @@ from authlib.integrations.base_client.errors import OAuthError
 from requests.exceptions import RequestException
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from app import app, BUNDLE, google  # noqa: E402
+from app import app, BUNDLE, google, dynamic_login_url  # noqa: E402
 
 
 class TestDeploymentConfiguration(unittest.TestCase):
@@ -168,6 +168,17 @@ class TestApi(unittest.TestCase):
 class TestAuthentication(unittest.TestCase):
     def setUp(self):
         self.client = app.test_client()
+
+    def test_qr_login_url_uses_current_request_host(self):
+        with app.test_request_context(
+            "/",
+            base_url="https://passforge.example",
+            headers={"X-Forwarded-Proto": "https"},
+        ):
+            self.assertEqual(
+                dynamic_login_url(),
+                "https://passforge.example/login",
+            )
 
     def test_home_shows_login_when_signed_out(self):
         response = self.client.get("/")

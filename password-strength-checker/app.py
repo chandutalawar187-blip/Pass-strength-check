@@ -88,12 +88,6 @@ app.config.update(
 )
 app.config["MAX_CONTENT_LENGTH"] = 4 * 1024  # request bodies above 4 KB are rejected
 
-vercel_url = os.environ.get("VERCEL_URL", "").strip()
-QR_LOGIN_URL = (
-    os.environ.get("QR_LOGIN_URL")
-    or (f"https://{vercel_url}/login" if vercel_url else "http://127.0.0.1:5000/login")
-).strip()
-
 oauth = OAuth(app)
 google = oauth.register(
     name="google",
@@ -218,15 +212,15 @@ def google_oauth_deployment_context():
 
 
 # ------------------------------------------------------------------- routes
-@lru_cache(maxsize=1)
-def generate_qr_png():
+@lru_cache(maxsize=32)
+def generate_qr_png(login_url):
     qr = qrcode.QRCode(
         version=None,
         error_correction=qrcode.constants.ERROR_CORRECT_M,
         box_size=10,
         border=4,
     )
-    qr.add_data(QR_LOGIN_URL)
+    qr.add_data(login_url)
     qr.make(fit=True)
     image = qr.make_image(fill_color="#1A3C2B", back_color="#FFFFFF")
     buffer = io.BytesIO()
@@ -234,10 +228,17 @@ def generate_qr_png():
     return buffer.getvalue()
 
 
+def dynamic_login_url():
+    forwarded_proto = request.headers.get("X-Forwarded-Proto", "").split(",", 1)[0].strip()
+    scheme = forwarded_proto or request.scheme
+    host = request.host
+    return f"{scheme}://{host}{url_for('login')}"
+
+
 @app.get("/qr-code")
 def qr_code():
     response = send_file(
-        io.BytesIO(generate_qr_png()),
+        io.BytesIO(generate_qr_png(dynamic_login_url())),
         mimetype="image/png",
         as_attachment=False,
         download_name="login-qr-code.png",
@@ -249,7 +250,7 @@ def qr_code():
 @app.get("/download-qr")
 def download_qr():
     response = send_file(
-        io.BytesIO(generate_qr_png()),
+        io.BytesIO(generate_qr_png(dynamic_login_url())),
         mimetype="image/png",
         as_attachment=True,
         download_name="login-qr-code.png",
