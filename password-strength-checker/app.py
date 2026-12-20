@@ -173,8 +173,29 @@ def service_worker():
 
 
 def google_callback_uri():
-    if app.config["GOOGLE_REDIRECT_URI"]:
-        return app.config["GOOGLE_REDIRECT_URI"]
+    configured_uri = app.config["GOOGLE_REDIRECT_URI"]
+    if configured_uri:
+        parsed_uri = urlparse(configured_uri)
+        configured_host = (parsed_uri.hostname or "").lower()
+        is_localhost = (
+            configured_host == "localhost"
+            or configured_host == "127.0.0.1"
+            or configured_host == "::1"
+        )
+        if not (os.environ.get("VERCEL") and is_localhost):
+            return configured_uri
+
+    if os.environ.get("VERCEL"):
+        deployment_host = (
+            os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+            or os.environ.get("VERCEL_URL")
+            or ""
+        ).strip()
+        if deployment_host:
+            if "://" not in deployment_host:
+                deployment_host = f"https://{deployment_host}"
+            return deployment_host.rstrip("/") + url_for("google_callback")
+
     callback_path = url_for("google_callback")
     scheme = "https" if app.config["SESSION_COOKIE_SECURE"] else "http"
     return url_for("google_callback", _external=True, _scheme=scheme)
@@ -296,9 +317,12 @@ def login_google():
         return google_login_error(
             "Google sign-in is not configured on this server.", 503
         )
-    missing_redirect_uri = (
-        bool(os.environ.get("VERCEL"))
-        and not app.config["GOOGLE_REDIRECT_URI"]
+    missing_redirect_uri = bool(os.environ.get("VERCEL")) and not (
+        app.config["GOOGLE_REDIRECT_URI"]
+        and urlparse(app.config["GOOGLE_REDIRECT_URI"]).hostname
+        not in ("localhost", "127.0.0.1", "::1")
+        or os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+        or os.environ.get("VERCEL_URL")
     )
     if missing_redirect_uri:
         app.logger.error(

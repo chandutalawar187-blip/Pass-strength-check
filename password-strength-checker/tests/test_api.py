@@ -267,6 +267,29 @@ class TestAuthentication(unittest.TestCase):
         self.assertIn(b"redirect URI is not configured", response.data)
         self.assertIn("GOOGLE_REDIRECT_URI", "\n".join(captured.output))
 
+    def test_vercel_replaces_localhost_callback_with_deployment_url(self):
+        with patch.dict(app.config, {
+            "GOOGLE_CLIENT_ID": "test-client-id",
+            "GOOGLE_CLIENT_SECRET": "test-client-secret",
+            "GOOGLE_REDIRECT_URI":
+                "http://127.0.0.1:5000/login/google/callback",
+        }):
+            with patch.dict(os.environ, {
+                "VERCEL": "1",
+                "VERCEL_PROJECT_PRODUCTION_URL": "passforge.example",
+            }):
+                with patch.object(
+                    google,
+                    "authorize_redirect",
+                    return_value=app.response_class("", status=302),
+                ) as authorize_redirect:
+                    response = self.client.get("/login/google")
+
+        self.assertEqual(response.status_code, 302)
+        authorize_redirect.assert_called_once_with(
+            "https://passforge.example/login/google/callback"
+        )
+
     def test_google_login_uses_local_backend_callback(self):
         with patch.dict(app.config, {
             "GOOGLE_CLIENT_ID": "test-client-id",
